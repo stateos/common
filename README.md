@@ -4,8 +4,6 @@
 
 - [StateOS](https://github.com/stateos/StateOS)
 	- with std::thread support
-	- with CMSIS RTOS support
-	- with CMSIS RTOS2 support
 - [IntrOS](https://github.com/stateos/IntrOS)
 - [DemOS](https://github.com/stateos/DemOS)
 - CMSIS RTOS
