@@ -59,7 +59,7 @@ COMMON_F   += -MD -MP
 COMMON_F   +=#-Wa,-amhls=$(@:.o=.lst)
 AS_FLAGS   += -x assembler-with-cpp
 C_FLAGS    += -Wlogical-op
-CXX_FLAGS  += -Wlogical-op -fno-use-cxa-atexit
+CXX_FLAGS  += -Wlogical-op
 F_FLAGS    += -cpp
 LD_FLAGS   += -Wl,-Map=$(MAP),--gc-sections
 ifneq ($(filter ISO,$(DEFS)),)
@@ -95,6 +95,13 @@ ifneq ($(filter NOSTARTFILES,$(DEFS)),)
 $(info Using nostartfiles)
 DEFS       := $(DEFS:NOSTARTFILES=)
 LD_FLAGS   += -nostartfiles
+endif
+# thread_local destructors are registered (__cxa_thread_atexit) only with -fuse-cxa-atexit
+ifneq ($(filter CXA_ATEXIT,$(DEFS)),)
+$(info Using cxa_atexit)
+DEFS       := $(DEFS:CXA_ATEXIT=)
+else
+CXX_FLAGS  += -fno-use-cxa-atexit
 endif
 # c++ exceptions also need STDLIB: libstdc++ linked with nano.specs (nanolib)
 # is built without exceptions and every 'throw' calls std::terminate

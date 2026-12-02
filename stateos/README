@@ -125,6 +125,7 @@ Features:
 - removed cmsis-rtos and cmsis-rtos2 api
 - removed task signals (tsk_give, tsk_signal, tsk_action, act_t; C++: give, signal and action of Task and thisTask): every task is smaller by the signal data (Cortex-M: 36 bytes, 48 bytes with OS_TIMER_SIZE 64; AVR: 22 bytes; C++ Task: 68 bytes)
 - stdc++: a new thread does not inherit the thread_local values and destructors of a thread with the same task address that did not return from its function (tsk_stop, tsk_destroy); the data of such a thread is not released
+- stdc++: a project with stdc++ compiles C++ with -fuse-cxa-atexit (make: CXA_ATEXIT in DEFS, cmake: compile option of stateos::stdc++); with -fno-use-cxa-atexit, set by the gcc toolchains, the destructors of the thread_local objects were not registered and never called
 ---------
 7.1
 - updated os version

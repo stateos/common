@@ -22,6 +22,12 @@ target_sources(stateos-stdc++
 	${CMAKE_CURRENT_LIST_DIR}/src/thread.cc
 )
 
+# destructors of the thread_local objects (__cxa_thread_atexit), the toolchain sets -fno-use-cxa-atexit
+target_compile_options(stateos-stdc++
+	INTERFACE
+	$<$<COMPILE_LANGUAGE:CXX>:-fuse-cxa-atexit>
+)
+
 target_include_directories(stateos-stdc++
 	INTERFACE
 	${CMAKE_CURRENT_LIST_DIR}

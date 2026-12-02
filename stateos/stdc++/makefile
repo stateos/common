@@ -7,6 +7,7 @@ endif
 
 DEFS += _GLIBCXX_HAS_GTHREADS
 DEFS += __STATEOS_STDCXX
+DEFS += CXA_ATEXIT
 
 INCS += $(COMMON)/stateos/stdc++
 
