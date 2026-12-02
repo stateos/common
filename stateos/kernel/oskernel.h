@@ -61,7 +61,6 @@ struct Held_t {};  // tag of the constructors of the objects started in place
 #include <functional>
 #include <memory>
 using Fun_t = std::function<void( void )>;
-using Act_t = std::function<void( unsigned )>;
 #endif
 
 /* -------------------------------------------------------------------------- */
@@ -177,9 +176,6 @@ void core_tsk_flip( void *sp );
 // insert task 'tsk' into tasks READY queue with id ID_READY
 // force context switch if priority of task 'tsk' is greater then priority of the current task and kernel works in preemptive mode
 void core_tsk_insert( tsk_t *tsk );
-
-// prepare the delivery of pending signals of task 'tsk' before the task continues
-void core_sig_push( tsk_t *tsk );
 
 // remove task 'tsk' from tasks READY queue
 void core_tsk_remove( tsk_t *tsk );

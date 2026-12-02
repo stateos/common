@@ -144,19 +144,6 @@ struct __tsk
 	mtx_t  * tree;  ///< tree of tasks waiting for mutexes
 	}        mtx;
 
-	struct {
-	unsigned sigset;///< pending signals
-	act_t  * action;///< signal handler
-	unsigned run;   ///< number of signal handlers being executed (nested)
-	struct {
-	void   * sp;    ///< stack pointer of the interrupted context
-	int      event; ///< wakeup event of the interrupted context
-	cnt_t    start; ///< timer data of the interrupted context
-	cnt_t    delay; ///< timer data of the interrupted context
-	tmp_t    temp;  ///< temporary data of the interrupted context
-	}        backup;
-	}        sig;
-
 	tmp_t    temp;  ///< temporary data used by blocking functions
 
 #ifndef _PORT_DATA_INIT
@@ -189,7 +176,7 @@ typedef struct __tsk tsk_id [];
 
 #define               _TSK_INIT( _prio, _proc, _stack, _size )                                                            \
                        { _OBJ_INIT(), _HDR_INIT(), _proc, NULL, 0, 0, 0, _stack, _size, NULL, _prio, _prio, NULL, NULL, 0, \
-                       { NULL, NULL }, { 0, NULL, 0, { NULL, 0, 0, 0, { { 0 } } } }, { { 0 } }, _PORT_DATA_INIT() }
+                       { NULL, NULL }, { { 0 } }, _PORT_DATA_INIT() }
 
 /******************************************************************************
  *
@@ -849,50 +836,6 @@ __STATIC_INLINE
 int tsk_resumeISR( tsk_t *tsk ) { return tsk_resume(tsk); }
 
 /**
- * @brief   send given signal to the task
- *
- * @param   tsk        pointer to the task object
- * @param   signo      signal number
- *
- * @note    use only in thread mode
- * @note    the signal handler of a blocked task is called after the task is woken up
- *          (the task does not leave the blocked queue, so no wakeup can be lost)
- * @note    the signal handler is called on the stack of the task; the stack must have
- *          room for an additional task context (and another one, if the handler
- *          calls blocking functions)
- * @note    signals sent by the task to itself are handled immediately, also inside
- *          a critical section of the caller (the handler is called with unlocked
- *          interrupts); if such a handler is preempted and the task receives another
- *          signal, the handler is called again (nested), so it should be reentrant
- */
-
-void tsk_give( tsk_t *tsk, unsigned signo );
-
-/** alias of tsk_give() */
-__STATIC_INLINE
-void tsk_signal( tsk_t *tsk, unsigned signo ) { tsk_give(tsk, signo); }
-
-/**
- * @brief   set given function as a signal handler
- *
- * @param   tsk        pointer to the task object
- * @param   action     signal handler
- *
- * @note    use only in thread mode
- * @note    the signal handler of a blocked task is called after the task is woken up
- *          (the task does not leave the blocked queue, so no wakeup can be lost)
- * @note    the signal handler is called on the stack of the task; the stack must have
- *          room for an additional task context (and another one, if the handler
- *          calls blocking functions)
- * @note    signals sent by the task to itself are handled immediately, also inside
- *          a critical section of the caller (the handler is called with unlocked
- *          interrupts); if such a handler is preempted and the task receives another
- *          signal, the handler is called again (nested), so it should be reentrant
- */
-
-void tsk_action( tsk_t *tsk, act_t *action );
-
-/**
  * @brief   chack water mark of the stack of the current task
  *
  * @return  high water mark of the stack of the current task
@@ -996,29 +939,6 @@ struct baseTask : public __tsk
 	int      suspend  ()                   { return tsk_suspend  (this); }
 	int      resume   ()                   { return tsk_resume   (this); }
 	int      resumeISR()                   { return tsk_resumeISR(this); }
-	void     give     ( unsigned _signo )  {        tsk_give     (this, _signo); }
-	void     signal   ( unsigned _signo )  {        tsk_signal   (this, _signo); }
-#if __cplusplus >= 201402L
-	template<class F>
-	void     action   ( F&&      _action )
-	{
-		Act_t tmp(_action);
-		Act_t old;
-		{
-			CriticalSection cs;
-			if (__tsk::sig.run == 0)          // the action is not being executed:
-			{
-				act.swap(tmp);                // replace it now
-				nxt.swap(old);                // and drop the pending one
-			}
-			else                              // the action is being executed (it can replace itself):
-				nxt.swap(tmp);                // replace it after the execution
-			tsk_action(this, act_);
-		}                                     // the replaced actions are destroyed outside the critical section
-	}
-#else
-	void     action   ( act_t *  _action ) {        tsk_action   (this, _action); }
-#endif
 	explicit
 	operator bool     () const             { return __tsk::hdr.id != ID_STOPPED; }
 
@@ -1029,29 +949,6 @@ struct baseTask : public __tsk
 	static
 	void     fun_     ()                   {        current()->fun(); }
 	Fun_t    fun;
-	static
-	void     act_     ( unsigned _signo )
-	{
-		auto tsk  = current();
-		auto next = [tsk]                     // use the pending action
-		{
-			Act_t old;
-			{
-				CriticalSection cs;
-				if (tsk->nxt && tsk->sig.run == 1) // no execution of the action is in progress (except the caller, outside of the action)
-				{
-					old.swap(tsk->act);
-					tsk->act.swap(tsk->nxt);
-				}
-			}                                 // the replaced action is destroyed outside the critical section
-		};
-		next();                               // replaced during the previous execution (ended by tsk_flip, tsk_stop or tsk_reset)
-		if (tsk->act)
-			tsk->act(_signo);
-		next();                               // replaced during this execution
-	}
-	Act_t    act;
-	Act_t    nxt;                             // the action replaced during its execution
 #endif
 
 /**
@@ -1104,17 +1001,6 @@ struct baseTask : public __tsk
 		void     delay     ( const T& _delay )  {        tsk_delay     (Clock::count(_delay)); }
 		static
 		void     suspend   ()                   {        tsk_suspend   (current()); }
-		static
-		void     give      ( unsigned _signo )  {        tsk_give      (current(), _signo); }
-		static
-		void     signal    ( unsigned _signo )  {        tsk_signal    (current(), _signo); }
-#if __cplusplus >= 201402L
-		template<class F> static
-		void     action    ( F&&      _action ) {        current()->action(std::forward<F>(_action)); }
-#else
-		static
-		void     action    ( act_t  * _action ) {        tsk_action    (current(), _action); }
-#endif
 	};
 };
 
@@ -1166,9 +1052,6 @@ struct TaskT : public baseTask, public baseStack<size_>
 	baseTask{_src.basic, _src.fun, baseStack<size_>::stack_, sizeof(baseStack<size_>::stack_)}
 	{
 		assert(_src.hdr.id == ID_STOPPED);
-		act = _src.act;                      // the signal action set before the task was stopped
-		nxt = _src.nxt;
-		__tsk::sig.action = _src.sig.action;
 	}
 #else
 	/// move constructor
@@ -1176,7 +1059,6 @@ struct TaskT : public baseTask, public baseStack<size_>
 	baseTask{_src.basic, _src.proc, baseStack<size_>::stack_, sizeof(baseStack<size_>::stack_)}
 	{
 		assert(_src.hdr.id == ID_STOPPED);
-		__tsk::sig.action = _src.sig.action; // the signal action set before the task was stopped
 	}
 #endif
 

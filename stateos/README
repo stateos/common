@@ -52,8 +52,6 @@ Features:
 - updated os version
 - added x86_64 port (PC: Windows, Linux; for testing purposes; preemptive mode: Linux, Windows 11)
 - idle task checks the ready tasks with masked interrupts before waiting for an interrupt (port_sys_wait)
-- signals of a blocked task are delivered after its wakeup (no lost wakeups)
-- signal handler does not change the result of the interrupted function
 - mutex owner loses the inherited priority when the waiting task stops waiting
 - one_call (and std::call_once) waits for the once function executed by another task
 - late periodic timer skips the missed periods (was stopped)
@@ -83,10 +81,9 @@ Features:
 - fixed StateMachineT::giveAsync / sendAsync: wrong result type, the result of sendAsync was lost
 - fixed StateMachineT::startAsync: the actions added with add() were not linked
 - fixed Task::startFrom: the function of the running task was replaced, although the start of an active task is ignored
-- fixed memory leak in Task / Timer startFrom, flip, flipISR and Task action (the replaced std::function was not destroyed)
+- fixed memory leak in Task / Timer startFrom, flip and flipISR (the replaced std::function was not destroyed)
 - Timer::startFrom replaces the function with the timer interrupt masked, the callback replaced by flipISR runs to its end
 - fixed UniqueLock / LockGuard with a robust mutex: OWNERDEAD means the mutex is locked (UniqueLock did not release it, LockGuard asserted)
-- Task action replaced during its execution (also by the action itself) is used after the execution (the running action was destroyed)
 - OS_ATOMICS is rejected at compile time on cores without atomic instructions (Cortex-M0/M0+, AVR, STM8)
 - fixed tsk_stackSpace in the main task (DEBUG): returns 0 instead of scanning the memory behind the stack
 - x86 port on Windows: the idle task sleeps on the high resolution waitable timer (Sleep has the resolution of the system timer, the timers were late up to 15 ms)
@@ -95,9 +92,7 @@ Features:
 - fixed calloc with zero size (the assertion failed in DEBUG, now it returns a minimal block)
 - fixed PendSV (Cortex-M): the main stack stays 8-byte aligned after the first context switch from the main task (AAPCS)
 - fixed priority change of the current task: it goes to the head of its new priority group and keeps its time slice (it stayed at its old place in the ready list, a ready task of higher priority waited until it blocked)
-- signal delivery does not end the time slice of the task (the task was rotated as after tsk_yield, a task signalled in every round did not run its own code)
 - tick-less mode with preemption: switching to and from a higher priority task does not restart the time slice (round robin stopped when such a task ran more often than the time slice), a time slice expired during such a task ends the turn at the next context switch
-- fixed signal action stack (Cortex-M): the action runs with the stack 8-byte aligned (AAPCS), it was 4 mod 8 (wrong va_arg of long long and double, e.g. printf in the action)
 - fixed tick-less ports with the hardware timer narrower than the system timer: at the timer overflow an interrupt handler of higher priority could get the system time one timer period back
 - idle task (Cortex-M): three NOPs after WFI, workaround of the STM32F4 erratum (ES0182 2.1.3: instructions after WFI could run on wake-up with the flash prefetch off while debugging)
 - fixed raw_give with a sender waiting for free space: the data went to the buffer of the sender (its source was overwritten, its data lost)
@@ -122,12 +117,13 @@ Features:
 - removed tmr_setup internal function (not used)
 - one_enter and one_leave internal functions renamed to core_one_enter and core_one_leave
 - API documentation in the doxygen format: doxygen run in this directory (Doxyfile) generates the HTML documentation in doc/html, internal items (_*, *_, core_*, priv_*) are not documented, published on https://stateos.github.io/StateOS/
-- fixed crash in the priority recalculation: a task woken up from waiting for a mutex kept the pointer to the mutex while its signal handler was blocked; reset of a mutex in a deadlock cycle
+- fixed crash in the priority recalculation after reset of a mutex in a deadlock cycle
 - stdc++: destructors of the thread_local objects are called at the exit of the thread (own __cxa_thread_atexit; they were queued for the exit of the program), the destructors can use other thread_local variables
 - stdc++: fixed result of __gthread_equal
 - task field tmp (temporary data used by blocking functions) renamed to temp, added tmp_t type
 - C++: the tag of the constructors used by the Start functions of Task and Timer is defined once (Held_t in oskernel.h)
 - removed cmsis-rtos and cmsis-rtos2 api
+- removed task signals (tsk_give, tsk_signal, tsk_action, act_t; C++: give, signal and action of Task and thisTask): every task is smaller by the signal data (Cortex-M: 36 bytes, 48 bytes with OS_TIMER_SIZE 64; AVR: 22 bytes; C++ Task: 68 bytes)
 ---------
 7.1
 - updated os version

@@ -272,8 +272,6 @@ void priv_tsk_move( tsk_t *tsk )
 void core_tsk_insert( tsk_t *tsk )
 {
 	priv_tsk_insert(tsk);
-	if (tsk->sig.sigset && tsk->sig.action && tsk != System.cur)
-		core_sig_push(tsk);          // deliver pending signals before the task continues
 	#if OS_ROBIN
 	if (tsk == IDLE.hdr.next && System.tsk == NULL)
 		port_ctx_switch();
@@ -792,10 +790,7 @@ void *core_tsk_switch( void *sp )
 		#endif
 
 		cur = System.cur;
-		if (cur->sp == 0)
-			cur->sp = sp;
-		else                         // return from the signal handler (priv_sig_deliver):
-			cur = NULL;              // the task continues its turn, it is not rotated
+		cur->sp = sp;
 
 		cur = priv_tsk_switch(cur);
 

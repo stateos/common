@@ -30,7 +30,6 @@
  ******************************************************************************/
 
 #include "inc/ostask.h"
-#include "inc/ossignal.h"
 #include "inc/oscriticalsection.h"
 
 /* -------------------------------------------------------------------------- */
@@ -314,16 +313,6 @@ void priv_mtx_remove( tsk_t *tsk )
 
 /* -------------------------------------------------------------------------- */
 static
-void priv_sig_reset( tsk_t *tsk )
-/* -------------------------------------------------------------------------- */
-{
-	tsk->sig.sigset = 0;
-	tsk->sig.run = 0;
-	tsk->sig.backup.sp = 0;
-}
-
-/* -------------------------------------------------------------------------- */
-static
 void priv_tsk_stop( tsk_t *tsk )
 /* -------------------------------------------------------------------------- */
 {
@@ -371,7 +360,6 @@ void tsk_stop( void )
 
 	port_set_lock();
 
-	priv_sig_reset(System.cur);                    // reset signal variables of current task
 	priv_mtx_remove(System.cur);                   // release all owned mutexes
 
 	if (System.cur->owner == System.cur)           // current task is detached
@@ -400,8 +388,6 @@ int tsk_reset( tsk_t *tsk )
 			result = E_FAILURE;
 		else
 		{
-			priv_sig_reset(tsk);                        // reset task signal variables
-
 			if (tsk->hdr.id != ID_STOPPED)              // inactive task cannot be removed
 			{
 				priv_mtx_remove(tsk);                   // release all owned mutexes
@@ -433,8 +419,6 @@ int tsk_destroy( tsk_t *tsk )
 			result = E_FAILURE;
 		else
 		{
-			priv_sig_reset(tsk);                        // reset task signal variables
-
 			if (tsk->hdr.id != ID_STOPPED)              // only active task can be removed
 			{
 				priv_mtx_remove(tsk);                   // release all owned mutexes
@@ -480,7 +464,6 @@ void tsk_flip( fun_t *proc )
 	System.cur->proc = proc;
 	System.cur->arg  = NULL;
 
-	priv_sig_reset(System.cur);  // reset signal variables of current task
 	priv_mtx_remove(System.cur); // the new procedure cannot release mutexes held by the previous one
 	core_ctx_switchNow();
 	core_tsk_flip((void *)STK_CROP(System.cur->stack, System.cur->size));
@@ -596,143 +579,6 @@ int tsk_resume( tsk_t *tsk )
 	sys_unlock();
 
 	return result;
-}
-
-/* -------------------------------------------------------------------------- */
-static
-void priv_sig_handler( tsk_t *tsk )
-/* -------------------------------------------------------------------------- */
-{
-	unsigned signo;
-	unsigned sigset;
-	act_t  * action = tsk->sig.action;
-
-	while (tsk->sig.sigset)
-	{
-		sigset = tsk->sig.sigset;
-		sigset &= -sigset;
-		tsk->sig.sigset &= ~sigset;
-		tsk->sig.run++;                  // the signal handler is being executed
-
-		port_clr_lock();
-		{
-			if (action)
-			{
-				for (signo = 0; sigset >>= 1; signo++);
-				action(signo);
-			}
-		}
-		port_set_lock();
-
-		tsk->sig.run--;
-	}
-}
-
-/* -------------------------------------------------------------------------- */
-static
-void priv_sig_deliver( void )
-/* -------------------------------------------------------------------------- */
-{
-	tsk_t *cur = System.cur;
-
-	port_set_lock();
-
-	cur->sig.backup.event = cur->event; // the handler can call blocking functions
-	cur->sig.backup.start = cur->start;
-	cur->sig.backup.delay = cur->delay;
-	cur->sig.backup.temp  = cur->temp;
-
-	priv_sig_handler(cur);
-
-	cur->event = cur->sig.backup.event;
-	cur->start = cur->sig.backup.start;
-	cur->delay = cur->sig.backup.delay;
-	cur->temp  = cur->sig.backup.temp;
-	cur->sp    = cur->sig.backup.sp;
-	cur->sig.backup.sp = 0;
-
-	core_tsk_wait(NULL, cur);           // return to the interrupted context
-
-	assert(false); // system cannot return here
-}
-
-/* -------------------------------------------------------------------------- */
-void core_sig_push( tsk_t *tsk )
-/* -------------------------------------------------------------------------- */
-{
-	if (tsk->sig.backup.sp)          // signals are being delivered
-		return;
-
-	tsk->sig.backup.sp = tsk->sp;
-
-	// shift by a whole number of stk_t: the pushed context keeps the alignment of the saved one
-	// (for any stack convention; on Cortex-M sizeof(ctx_t) = 68 is not a multiple of 8)
-	tsk->sp = (ctx_t *)((uintptr_t)tsk->sp - ALIGNED(sizeof(ctx_t), sizeof(stk_t)));
-	assert_ctx_integrity(tsk, tsk->sp);
-	port_ctx_init(tsk->sp, priv_sig_deliver);
-}
-
-/* -------------------------------------------------------------------------- */
-static
-void priv_sig_dispatch( tsk_t *tsk )
-/* -------------------------------------------------------------------------- */
-{
-	if (tsk->sig.backup.sp)          // signals are being delivered
-		return;
-
-	if (tsk == System.cur)           // current task: handle signals immediately
-	{
-		priv_sig_handler(tsk);
-		return;
-	}
-
-	if (tsk->guard != 0)             // blocked task: signals will be delivered after wakeup
-		return;
-
-	core_sig_push(tsk);              // ready task: deliver signals before the task continues
-}
-
-/* -------------------------------------------------------------------------- */
-void tsk_give( tsk_t *tsk, unsigned signo )
-/* -------------------------------------------------------------------------- */
-{
-	unsigned sigset = SIGSET(signo);
-
-	assert_tsk_context();
-	assert(tsk);
-	assert(tsk->obj.res!=RELEASED);
-	assert(sigset);
-
-	sys_lock();
-	{
-		if (tsk->hdr.id == ID_READY)
-		{
-			tsk->sig.sigset |= sigset;
-			if (tsk->sig.sigset && tsk->sig.action)
-				priv_sig_dispatch(tsk);
-		}
-	}
-	sys_unlock();
-}
-
-/* -------------------------------------------------------------------------- */
-void tsk_action( tsk_t *tsk, act_t *action )
-/* -------------------------------------------------------------------------- */
-{
-	assert_tsk_context();
-	assert(tsk);
-	assert(tsk->obj.res!=RELEASED);
-
-	sys_lock();
-	{
-		if (tsk->hdr.id == ID_READY)
-		{
-			tsk->sig.action = action;
-			if (tsk->sig.action && tsk->sig.sigset)
-				priv_sig_dispatch(tsk);
-		}
-	}
-	sys_unlock();
 }
 
 /* -------------------------------------------------------------------------- */
