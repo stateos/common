@@ -147,6 +147,28 @@ void __emutls_thread_atexit()
 	}
 }
 
+// remove the destructors left by a thread with the same task address that did not return from its function
+// (tsk_stop, tsk_destroy); the destructors are not called, they belong to the thread that no longer exists
+// called at the start of the thread (thread.cc)
+void __emutls_thread_purge()
+{
+	__emutls_dtor *elt;
+	{
+		std::lock_guard<std::mutex> lock(emutls_mutex);
+		auto it = emutls_dtors.find(__gthread_self());
+		if (it == emutls_dtors.end())
+			return;
+		elt = it->second;
+		emutls_dtors.erase(it);
+	}
+	while (elt != nullptr)
+	{
+		__emutls_dtor *next = elt->next;
+		delete elt;
+		elt = next;
+	}
+}
+
 extern "C"
 int __cxa_thread_atexit(void (*dtor)(void *), void *obj, void * /*dso_handle*/)
 {

@@ -87,6 +87,21 @@ int __gthread_setspecific(__gthread_key_t key, const void *ptr)
 
 // defined in emutls.cc
 extern void __emutls_thread_atexit();
+extern void __emutls_thread_purge();
+
+// remove the data left by a thread with the same task address that did not return from its function
+// (tsk_stop, tsk_destroy): the new thread does not inherit its thread_local values and destructors;
+// the destructors are not called and the storage is not released
+static void __gthread_purge()
+{
+  auto task = __gthread_self();
+
+  __emutls_thread_purge();
+
+  std::lock_guard<std::mutex> lock(key_mutex);
+  for (auto const& item : key_map)
+    item.first->erase(task);
+}
 
 static void __gthread_atexit()
 {
@@ -129,6 +144,7 @@ namespace std _GLIBCXX_VISIBILITY(default)
     execute_native_thread_routine(void* __p)
     {
       thread::_State_ptr __t{ static_cast<thread::_State*>(__p) };
+      __gthread_purge();
       __t->_M_run();
       __gthread_atexit();
     }
@@ -143,6 +159,7 @@ namespace std _GLIBCXX_VISIBILITY(default)
       // the thread state to a local object, breaking the reference cycle
       // created in thread::_M_start_thread.
       __local.swap(__t->_M_this_ptr);
+      __gthread_purge();
       __t->_M_run();
       __gthread_atexit();
     }
