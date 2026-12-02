@@ -74,6 +74,9 @@ typedef struct __hsm hsm_t;
 
 /**
  * @brief   hierarchical state machine - event handler definition
+ *
+ * @note    event handlers (also for hsmEntry, hsmExit and hsmInit) are executed in a critical section (sys_lock),
+ *          so they should be short
  */
 
 typedef void hsm_handler_t(hsm_t *, unsigned);
@@ -393,6 +396,9 @@ void hsm_link( hsm_action_t *action );
  * @param   hsm        pointer to hsm object
  * @param   tsk        pointer to hsm dispatcher
  * @param   initState  pointer to initial hsm state
+ *
+ * @note    the initial transition (hsmEntry and hsmInit handlers of the initial state) is executed by the calling task,
+ *          the next event handlers by the dispatcher task
  */
 
 void hsm_start( hsm_t *hsm, tsk_t *tsk, hsm_state_t *initState );

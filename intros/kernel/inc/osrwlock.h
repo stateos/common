@@ -47,6 +47,9 @@
 
 /**
  * @brief   read/write lock (one write, many read)
+ *
+ * @note    readers waiting behind a writer stopped (tsk_reset) while waiting for the lock
+ *          are not released until the lock is given
  */
 
 typedef struct __rwl rwl_t;
