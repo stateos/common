@@ -19,7 +19,7 @@ Features:
 - once flags
 - events
 - signals with protection mask
-- flags (any, all)
+- flags (any, all, new)
 - barriers
 - semaphores
 - mutexes
