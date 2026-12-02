@@ -33,34 +33,25 @@
 #include "inc/oscriticalsection.h"
 
 /* -------------------------------------------------------------------------- */
-
-static
-tsk_t *OnceQueue = NULL; // tasks waiting for the end of once functions
-
-/* -------------------------------------------------------------------------- */
 bool core_one_enter( one_t *one )
 /* -------------------------------------------------------------------------- */
 {
-	one_t flag;
+	bool entered;
 
 	assert(one);
 
 	sys_lock();
 	{
-		flag = *one;
+		while (*one == _ONE_BUSY() && !port_isr_context())
+			core_tsk_waitFor(&System.once, INFINITE); // wait for core_one_leave
 
-		while (flag == _ONE_BUSY() && !port_isr_context())
-		{
-			core_tsk_waitFor(&OnceQueue, INFINITE); // wait for core_one_leave
-			flag = *one;
-		}
-
-		if (flag == _ONE_INIT())
+		entered = *one == _ONE_INIT();
+		if (entered)
 			*one = _ONE_BUSY();
 	}
 	sys_unlock();
 
-	return flag == _ONE_INIT();
+	return entered;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -73,7 +64,7 @@ void core_one_leave( one_t *one, one_t state )
 	sys_lock();
 	{
 		*one = state;
-		core_all_wakeup(&OnceQueue, E_SUCCESS);
+		core_all_wakeup(&System.once, E_SUCCESS);
 	}
 	sys_unlock();
 }
