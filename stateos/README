@@ -29,7 +29,7 @@ Features:
 - once flags
 - events
 - signals with protection mask
-- flags (any, all, protect, ignore)
+- flags (any, all, new)
 - barriers
 - semaphores (binary, limited, counting)
 - mutexes with configurable type, protocol and robustness

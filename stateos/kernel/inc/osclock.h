@@ -118,12 +118,12 @@ public:
 		return static_cast<rep>(ticks(_time.time_since_epoch()));
 	}
 #endif
-	static constexpr
 	/// delay in ticks
+	static constexpr
 	rep count( const rep _delay ) { return _delay; }
 
-	static constexpr
 	/// time point in ticks
+	static constexpr
 	rep until( const rep _time )  { return _time; }
 };
 
