@@ -229,6 +229,8 @@ tmr_t *tmr_this( void ) { return (tmr_t *) System.cur; }
  * @param   tmr        pointer to timer object
  * @param   proc       callback procedure
  *                     - NULL: no callback
+ *
+ * @note    use only in thread mode
  */
 
 void tmr_init( tmr_t *tmr, fun_t *proc );
@@ -261,6 +263,8 @@ void tmr_kill( tmr_t *tmr ) { tmr_reset(tmr); }
  * @param   period     duration of time (maximum number of ticks to countdown) for all next expirations
  *                     - IMMEDIATE: don't countdown
  *                     - INFINITE:  countdown indefinitely
+ *
+ * @note    use only in thread mode
  */
 
 void tmr_start( tmr_t *tmr, cnt_t delay, cnt_t period );
@@ -274,6 +278,8 @@ void tmr_start( tmr_t *tmr, cnt_t delay, cnt_t period );
  * @param   delay      duration of time (maximum number of ticks to countdown)
  *                     - IMMEDIATE: don't countdown
  *                     - INFINITE:  countdown indefinitely
+ *
+ * @note    use only in thread mode
  */
 
 __STATIC_INLINE
@@ -290,6 +296,8 @@ void tmr_startFor( tmr_t *tmr, cnt_t delay ) { tmr_start(tmr, delay, 0); }
  * @param   period     duration of time (maximum number of ticks to countdown)
  *                     - IMMEDIATE: don't countdown
  *                     - INFINITE:  countdown indefinitely
+ *
+ * @note    use only in thread mode
  */
 
 __STATIC_INLINE
@@ -311,6 +319,8 @@ void tmr_startPeriodic( tmr_t *tmr, cnt_t period ) { tmr_start(tmr, period, peri
  *                     - INFINITE:  countdown indefinitely
  * @param   proc       callback procedure
  *                     - NULL: no callback
+ *
+ * @note    use only in thread mode
  */
 
 void tmr_startFrom( tmr_t *tmr, cnt_t delay, cnt_t period, fun_t *proc );
@@ -324,6 +334,8 @@ void tmr_startFrom( tmr_t *tmr, cnt_t delay, cnt_t period, fun_t *proc );
  * @param   delay      duration of time (maximum number of ticks to countdown)
  *                     - IMMEDIATE: don't countdown
  *                     - INFINITE:  countdown indefinitely
+ *
+ * @note    use only in thread mode
  */
 
 void tmr_startNext( tmr_t *tmr, cnt_t delay );
@@ -335,6 +347,8 @@ void tmr_startNext( tmr_t *tmr, cnt_t delay );
  *
  * @param   tmr        pointer to timer object
  * @param   time       timepoint value
+ *
+ * @note    use only in thread mode
  */
 
 void tmr_startUntil( tmr_t *tmr, cnt_t time );
@@ -343,6 +357,8 @@ void tmr_startUntil( tmr_t *tmr, cnt_t time );
  * @brief   stop timer
  *
  * @param   tmr        pointer to timer object
+ *
+ * @note    use only in thread mode
  */
 
 __STATIC_INLINE
@@ -380,6 +396,8 @@ int tmr_tryWait( tmr_t *tmr ) { return tmr_take(tmr); }
  * @retval  E_FAILURE  timer has not yet been started
  * @retval  E_STOPPED  timer object was reseted before the specified timeout expired
  * @retval  E_TIMEOUT  timer object has not finished countdown before the specified timeout expired
+ *
+ * @note    use only in thread mode
  */
 
 int tmr_waitFor( tmr_t *tmr, cnt_t delay );
@@ -428,6 +446,8 @@ int tmr_waitUntil( tmr_t *tmr, cnt_t time );
  * @retval  E_SUCCESS  timer object successfully finished countdown
  * @retval  E_FAILURE  timer has not yet been started
  * @retval  E_STOPPED  timer object was reseted before the countdown ended
+ *
+ * @note    use only in thread mode
  */
 
 __STATIC_INLINE

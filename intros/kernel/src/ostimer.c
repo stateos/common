@@ -30,6 +30,7 @@
  ******************************************************************************/
 
 #include "inc/ostimer.h"
+#include "inc/ostask.h"
 #include "inc/oscriticalsection.h"
 
 /* -------------------------------------------------------------------------- */
@@ -49,6 +50,7 @@ void priv_tmr_init( tmr_t *tmr, fun_t *proc, void *arg )
 void tmr_init( tmr_t *tmr, fun_t *proc )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
@@ -74,6 +76,7 @@ void priv_tmr_reset( tmr_t *tmr, int event )
 void tmr_reset( tmr_t *tmr )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
@@ -96,6 +99,7 @@ void priv_tmr_start( tmr_t *tmr )
 void tmr_start( tmr_t *tmr, cnt_t delay, cnt_t period )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
@@ -113,6 +117,7 @@ void tmr_start( tmr_t *tmr, cnt_t delay, cnt_t period )
 void tmr_startFrom( tmr_t *tmr, cnt_t delay, cnt_t period, fun_t *proc )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
@@ -131,6 +136,7 @@ void tmr_startFrom( tmr_t *tmr, cnt_t delay, cnt_t period, fun_t *proc )
 void tmr_startNext( tmr_t *tmr, cnt_t delay )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
@@ -146,6 +152,7 @@ void tmr_startNext( tmr_t *tmr, cnt_t delay )
 void tmr_startUntil( tmr_t *tmr, cnt_t time )
 /* -------------------------------------------------------------------------- */
 {
+	assert_tsk_context();
 	assert(tmr);
 
 	sys_lock();
