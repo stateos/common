@@ -30,11 +30,16 @@
  ******************************************************************************/
 
 #include "oskernel.h"
+#include "inc/ostask.h"
 
 /* -------------------------------------------------------------------------- */
 
 void port_sys_init( void )
 {
+#ifndef MAIN_TOP
+	MAIN.stack = port_get_sp(); // sdcc (no MAIN_TOP): the main task runs from here after tsk_flip and after a new start
+#endif
+
 	CLK->CKDIVR = 0;
 	CLK->ECKR  |= CLK_ECKR_HSEEN; while ((CLK->ECKR & CLK_ECKR_HSERDY) == 0);
 	CLK->SWCR  |= CLK_SWCR_SWEN;

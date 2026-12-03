@@ -35,6 +35,7 @@
 
 #include "oskernel.h"
 #include "inc/ostimer.h"
+#include "inc/ostask.h"
 #if OS_ROBIN
 #include <errno.h>
 #endif
@@ -367,6 +368,7 @@ void priv_tmr_update( void )
 
 void port_sys_init( void )
 {
+	MAIN.stack = port_get_sp(); // no MAIN_TOP: the main task runs from here after tsk_flip and after a new start
 	(void) priv_sys_nsec(); // start the host clock
 #if OS_ROBIN
 	priv_tmr_init();

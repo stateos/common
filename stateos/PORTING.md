@@ -78,7 +78,7 @@ They are defined in `oscore.h`:
 | `stk_t`            | unit of the task stack; its size is the alignment of the stack (e.g. `uint64_t` on Cortex-M)                 |
 | `ctx_t`            | context of the task saved on its stack by the context switch handler                                         |
 | `_CTX_INIT(pc)`    | static initializer of `ctx_t`: the task starts the function `pc` (used for the idle task)                    |
-| `MAIN_TOP`         | optional: top of the stack of the main task (e.g. the symbol of the linker script); without it the kernel reserves a stack of `OS_STACK_SIZE` bytes for `tsk_flip` called in the main task |
+| `MAIN_TOP`         | optional: top of the stack of the main task (e.g. the symbol of the linker script); without it `port_sys_init` must set `MAIN.stack` (x86, STM8 with sdcc: the stack pointer of `sys_init`); `tsk_flip` in the main task and a new start of the stopped main task run from there |
 
 The kernel places the context of a new task at the top of its stack and initializes it with `port_ctx_init`.
 The first context switch to the task loads this context, so the task starts `core_tsk_loop` (or `core_tsk_exec` with `OS_TASK_EXIT`) on its own stack.
@@ -99,7 +99,7 @@ The functions are usually `__STATIC_INLINE` in `oscore.h` or `osport.h`, `port_s
 | `port_ctx_switch()`          | request the context switch: it is executed when the interrupts are unmasked (e.g. pending PendSV) |
 | `port_ctx_switchNow()`       | request the context switch and execute it now (called in thread mode)                             |
 | `port_ctx_reset()`           | restart the time slice of the round-robin (tick-less mode with `OS_ROBIN`), otherwise empty       |
-| `port_sys_init()`            | configure the system timer, the interrupt of the context switch and the MPU; called once by `sys_init` |
+| `port_sys_init()`            | configure the system timer, the interrupt of the context switch and the MPU; without `MAIN_TOP` set `MAIN.stack`; called once by `sys_init` |
 | `port_sys_wait()`            | wait for an interrupt in the idle task; called with the interrupts masked by `port_set_lock`, it must not miss an interrupt pending since then |
 | `port_sys_time()`            | tick-less mode: current system time read from the hardware timer                                  |
 | `port_tmr_start(time)`       | tick-less mode: generate the timer interrupt when the hardware timer reaches `time`               |
@@ -136,7 +136,7 @@ In tick-less mode the hardware timer counts with frequency `OS_FREQUENCY` and th
 ## Steps
 
 1. copy the most similar port and rename the device / compiler directories
-2. `osdefs.h`, `oscore.h`: types, critical section, `port_isr_context`, `port_get_sp`
+2. `osdefs.h`, `oscore.h`: types, critical section, `port_isr_context`, `port_get_sp` and `MAIN_TOP` (or `MAIN.stack` in `port_sys_init`)
 3. `oscore.c` or `oscore.s`: context switch handler and `core_tsk_flip`; `port_ctx_init` and `_CTX_INIT` must match the layout of the context saved by the handler
 4. `osport.h`, `osport.c`: tick mode (`HW_TIMER_SIZE == 0`) and cooperative mode (`OS_ROBIN == 0`) first, then preemption and the tick-less mode
 5. configuration of the board for the build scripts: `make/<board>/makefile.<cc>`, `cmake/config-<board>-<cc>.cmake`
@@ -144,6 +144,7 @@ In tick-less mode the hardware timer counts with frequency `OS_FREQUENCY` and th
 ## Testing
 
 - examples and unit tests (directory `test`) of the [StateOS repository](https://github.com/stateos/StateOS), built for the new board
+- `tsk_flip` in `main` (e.g. the example `tsk_flip.c`) and a new start of the stopped main task: the stack of the main task (`MAIN_TOP` or `MAIN.stack`)
 - cooperative and preemptive mode (`OS_ROBIN`), tick and tick-less mode (`OS_FREQUENCY`)
 - `OS_TIMER_SIZE` 16 (the system time wraps around quickly), 32 and 64
 - `DEBUG`: checks of the integrity of the task stacks at every context switch

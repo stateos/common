@@ -300,9 +300,10 @@ void core_tsk_remove( tsk_t *tsk )
 
 void core_ctx_init( tsk_t *tsk )
 {
-	assert(tsk->size>STK_OVER(sizeof(ctx_t)));
+	assert(tsk == &MAIN || tsk->size>STK_OVER(sizeof(ctx_t))); // the stack of the main task grows down from stack, its size is unknown
+	assert(tsk->stack); // the main task of a port without MAIN_TOP: port_sys_init sets its stack
 	#ifdef DEBUG
-	if (tsk != System.cur)
+	if (tsk != System.cur && tsk != &MAIN)
 		memset(tsk->stack, 0xFF, tsk->size - sizeof(ctx_t));
 	#endif
 	tsk->sp = (ctx_t *)STK_CROP(tsk->stack, tsk->size) - 1;
