@@ -494,8 +494,9 @@ struct Semaphore : public __sem
  * @param   _init      initial value of semaphore counter
  * @param   _limit     maximum value of semaphore counter (default: semCounting)
  *
- * @return  std::unique_pointer / pointer to Semaphore object
+ * @return  std::unique_ptr / pointer to Semaphore object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -503,8 +504,10 @@ struct Semaphore : public __sem
 	Ptr Create( const unsigned _init, const unsigned _limit = semDefault )
 	{
 		auto sem = new (std::nothrow) Semaphore(_init, _limit);
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (sem != nullptr)
 			sem->__sem::obj.res = sem;
+#endif
 		return Ptr(sem);
 	}
 

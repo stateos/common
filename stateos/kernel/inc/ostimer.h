@@ -945,8 +945,9 @@ public:
  *            - none / nullptr: no callback
  *          - args: arguments for callback procedure
  *
- * @return  std::unique_pointer / pointer to Timer object
+ * @return  std::unique_ptr / pointer to Timer object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -954,8 +955,10 @@ public:
 	Ptr Create()
 	{
 		auto tmr = new (std::nothrow) Timer();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (tmr != nullptr)
 			tmr->__tmr::obj.res = tmr;
+#endif
 		return Ptr(tmr);
 	}
 
@@ -964,8 +967,10 @@ public:
 	Ptr Create( F&& _proc )
 	{
 		auto tmr = new (std::nothrow) Timer(_proc);
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (tmr != nullptr)
 			tmr->__tmr::obj.res = tmr;
+#endif
 		return Ptr(tmr);
 	}
 

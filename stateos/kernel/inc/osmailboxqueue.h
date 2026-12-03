@@ -580,8 +580,9 @@ struct MailBoxQueueT : public __box
  *          - limit: size of a queue (max number of stored mails)
  *          - size: size of a single mail (in bytes)
  *
- * @return  std::unique_pointer / pointer to MailBoxQueueT<> object
+ * @return  std::unique_ptr / pointer to MailBoxQueueT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -589,8 +590,10 @@ struct MailBoxQueueT : public __box
 	Ptr Create()
 	{
 		auto box = new (std::nothrow) MailBoxQueueT<limit_, size_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (box != nullptr)
 			box->__box::obj.res = box;
+#endif
 		return Ptr(box);
 	}
 
@@ -626,8 +629,9 @@ struct MailBoxQueueTT : public MailBoxQueueT<limit_, sizeof(C)>
  *          - limit: size of a queue (max number of stored mails)
  *          - C: class of a single mail
  *
- * @return  std::unique_pointer / pointer to MailBoxQueueTT<> object
+ * @return  std::unique_ptr / pointer to MailBoxQueueTT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -635,8 +639,10 @@ struct MailBoxQueueTT : public MailBoxQueueT<limit_, sizeof(C)>
 	Ptr Create()
 	{
 		auto box = new (std::nothrow) MailBoxQueueTT<limit_, C>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (box != nullptr)
 			box->__box::obj.res = box;
+#endif
 		return Ptr(box);
 	}
 

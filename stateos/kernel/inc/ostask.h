@@ -1182,7 +1182,7 @@ public:
  *            it will be executed into an infinite system-implemented loop
  *          - args: arguments for task proc
  *
- * @return  std::unique_pointer / pointer to dynamic joinable TaskT<> object
+ * @return  std::unique_ptr / pointer to dynamic joinable TaskT<> object
  *
  * @note    use only in thread mode
  */
@@ -1236,7 +1236,7 @@ public:
  *            it will be executed into an infinite system-implemented loop
  *          - args: arguments for task proc
  *
- * @return  std::unique_pointer / pointer to dynamic detached TaskT<> object
+ * @return  std::unique_ptr / pointer to dynamic detached TaskT<> object
  *
  * @note    use only in thread mode
  */

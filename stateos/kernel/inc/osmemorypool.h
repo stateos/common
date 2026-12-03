@@ -387,8 +387,9 @@ struct MemoryPoolT : public __mem
  *          - limit: size of a buffer (max number of objects)
  *          - size: size of memory object (in bytes)
  *
- * @return  std::unique_pointer / pointer to MemoryPoolT<> object
+ * @return  std::unique_ptr / pointer to MemoryPoolT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -396,8 +397,10 @@ struct MemoryPoolT : public __mem
 	Ptr Create()
 	{
 		auto mem = new (std::nothrow) MemoryPoolT<limit_, size_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (mem != nullptr)
 			mem->__mem::lst.obj.res = mem;
+#endif
 		return Ptr(mem);
 	}
 
@@ -441,8 +444,9 @@ struct MemoryPoolTT : public MemoryPoolT<limit_, sizeof(C)>
  *          - limit: size of a buffer (max number of objects)
  *          - C: class of a memory object
  *
- * @return  std::unique_pointer / pointer to MemoryPoolTT<> object
+ * @return  std::unique_ptr / pointer to MemoryPoolTT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -450,8 +454,10 @@ struct MemoryPoolTT : public MemoryPoolT<limit_, sizeof(C)>
 	Ptr Create()
 	{
 		auto mem = new (std::nothrow) MemoryPoolTT<limit_, C>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (mem != nullptr)
 			mem->__mem::lst.obj.res = mem;
+#endif
 		return Ptr(mem);
 	}
 

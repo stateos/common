@@ -283,8 +283,9 @@ struct Barrier : public __bar
  *
  * @param   _limit     number of tasks that must call bar_wait[Until|For] function to release the barrier object
  *
- * @return  std::unique_pointer / pointer to Barrier object
+ * @return  std::unique_ptr / pointer to Barrier object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -292,8 +293,10 @@ struct Barrier : public __bar
 	Ptr Create( const unsigned _limit )
 	{
 		auto bar = new (std::nothrow) Barrier(_limit);
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (bar != nullptr)
 			bar->__bar::obj.res = bar;
+#endif
 		return Ptr(bar);
 	}
 

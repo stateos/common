@@ -127,6 +127,7 @@ Features:
 - stdc++: a new thread does not inherit the thread_local values and destructors of a thread with the same task address that did not return from its function (tsk_stop, tsk_destroy); the data of such a thread is not released
 - stdc++: a project with stdc++ compiles C++ with -fuse-cxa-atexit (make: CXA_ATEXIT in DEFS, cmake: compile option of stateos::stdc++); with -fno-use-cxa-atexit, set by the gcc toolchains, the destructors of the thread_local objects were not registered and never called
 - a start of the stopped main task by another task works: no assertion in DEBUG (the main task has no stack size); in ports without MAIN_TOP (x86, STM8 with sdcc) port_sys_init sets the stack of the main task to the stack pointer of sys_init, instead of the static stack of OS_STACK_SIZE bytes for tsk_flip in the main task (win64: the stack limits of the thread did not match it, a C++ exception after tsk_flip in the main task was not caught)
+- C++14+: objects created with Create (except Task) are released only by the returned std::unique_ptr: destroy() released them too, so the unique_ptr released the memory a second time (heap corruption); destroy() of such object resets it (waiting tasks get E_STOPPED, as for a static object) and the unique_ptr releases it with its destructor
 ---------
 7.1
 - updated os version

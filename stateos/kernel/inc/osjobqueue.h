@@ -545,8 +545,9 @@ struct JobQueueT : public __job
  * @par     Parameters
  *          - limit: size of a queue (max number of stored job procedures)
  *
- * @return  std::unique_pointer / pointer to JobQueueT<> object
+ * @return  std::unique_ptr / pointer to JobQueueT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -554,8 +555,10 @@ struct JobQueueT : public __job
 	Ptr Create()
 	{
 		auto job = new (std::nothrow) JobQueueT<limit_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (job != nullptr)
 			job->__job::obj.res = job;
+#endif
 		return Ptr(job);
 	}
 

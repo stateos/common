@@ -554,8 +554,9 @@ struct EventQueueT : public __evq
  * @par     Parameters
  *          - limit: size of a queue (max number of stored events)
  *
- * @return  std::unique_pointer / pointer to EventQueueT<> object
+ * @return  std::unique_ptr / pointer to EventQueueT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -563,8 +564,10 @@ struct EventQueueT : public __evq
 	Ptr Create()
 	{
 		auto evq = new (std::nothrow) EventQueueT<limit_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (evq != nullptr)
 			evq->__evq::obj.res = evq;
+#endif
 		return Ptr(evq);
 	}
 

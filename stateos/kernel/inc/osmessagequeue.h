@@ -621,8 +621,9 @@ struct MessageQueueT : public __msg
  * @par     Parameters
  *          - limit: size of a buffer (max number of stored bytes)
  *
- * @return  std::unique_pointer / pointer to MessageQueueT<> object
+ * @return  std::unique_ptr / pointer to MessageQueueT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -630,8 +631,10 @@ struct MessageQueueT : public __msg
 	Ptr Create()
 	{
 		auto msg = new (std::nothrow) MessageQueueT<limit_, size_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (msg != nullptr)
 			msg->__msg::obj.res = msg;
+#endif
 		return Ptr(msg);
 	}
 
@@ -691,8 +694,9 @@ struct MessageQueueTT : public MessageQueueT<limit_, sizeof(C)>
  *          - limit: size of a buffer (max number of stored objects)
  *          - C: class of an object
  *
- * @return  std::unique_pointer / pointer to MessageQueueTT<> object
+ * @return  std::unique_ptr / pointer to MessageQueueTT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -700,8 +704,10 @@ struct MessageQueueTT : public MessageQueueT<limit_, sizeof(C)>
 	Ptr Create()
 	{
 		auto msg = new (std::nothrow) MessageQueueTT<limit_, C>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (msg != nullptr)
 			msg->__msg::obj.res = msg;
+#endif
 		return Ptr(msg);
 	}
 

@@ -435,8 +435,9 @@ struct Mutex : public __mtx
  *                     - robustness: mtxStalled or mtxRobust
  * @param   _prio      mutex priority ceiling; used only with mtxPrioProtect protocol
  *
- * @return  std::unique_pointer / pointer to Mutex object
+ * @return  std::unique_ptr / pointer to Mutex object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -444,8 +445,10 @@ struct Mutex : public __mtx
 	Ptr Create( const unsigned _mode, const unsigned _prio = 0 )
 	{
 		auto mtx = new (std::nothrow) Mutex(_mode, _prio);
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (mtx != nullptr)
 			mtx->__mtx::obj.res = mtx;
+#endif
 		return Ptr(mtx);
 	}
 

@@ -716,8 +716,9 @@ struct StateMachineT : public __hsm
  * @par     Parameters
  *          - limit: size of an event queue (max number of stored events)
  *
- * @return  std::unique_pointer / pointer to StateMachineT<> object
+ * @return  std::unique_ptr / pointer to StateMachineT<> object
  *
+ * @note    the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -725,8 +726,6 @@ struct StateMachineT : public __hsm
 	Ptr Create()
 	{
 		auto hsm = new (std::nothrow) StateMachineT<limit_>();
-		if (hsm != nullptr)
-			hsm->__hsm::evq.obj.res = hsm;
 		return Ptr(hsm);
 	}
 
@@ -735,8 +734,6 @@ struct StateMachineT : public __hsm
 	Ptr Create( const std::vector<Action>& _tab )
 	{
 		auto hsm = new (std::nothrow) StateMachineT<limit_>(_tab);
-		if (hsm != nullptr)
-			hsm->__hsm::evq.obj.res = hsm;
 		return Ptr(hsm);
 	}
 

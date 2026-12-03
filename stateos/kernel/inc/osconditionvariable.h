@@ -355,8 +355,9 @@ struct ConditionVariable : public __cnd
 /**
  * @brief   create and initialize dynamic object with manageable resources
  *
- * @return  std::unique_pointer / pointer to ConditionVariable object
+ * @return  std::unique_ptr / pointer to ConditionVariable object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -364,8 +365,10 @@ struct ConditionVariable : public __cnd
 	Ptr Create()
 	{
 		auto cnd = new (std::nothrow) ConditionVariable();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (cnd != nullptr)
 			cnd->__cnd::obj.res = cnd;
+#endif
 		return Ptr(cnd);
 	}
 

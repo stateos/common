@@ -293,8 +293,9 @@ struct Event : public __evt
 /**
  * @brief   create dynamic object with manageable resources
  *
- * @return  std::unique_pointer / pointer to Event object
+ * @return  std::unique_ptr / pointer to Event object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -302,8 +303,10 @@ struct Event : public __evt
 	Ptr Create()
 	{
 		auto evt = new (std::nothrow) Event();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (evt != nullptr)
 			evt->__evt::obj.res = evt;
+#endif
 		return Ptr(evt);
 	}
 

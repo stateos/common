@@ -353,8 +353,9 @@ struct ListTT : public __lst
  * @par     Parameters
  *          - C: class of a list object
  *
- * @return  std::unique_pointer / pointer to ListTT<> object
+ * @return  std::unique_ptr / pointer to ListTT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -362,8 +363,10 @@ struct ListTT : public __lst
 	Ptr Create()
 	{
 		auto lst = new (std::nothrow) ListTT<C>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (lst != nullptr)
 			lst->__lst::obj.res = lst;
+#endif
 		return Ptr(lst);
 	}
 

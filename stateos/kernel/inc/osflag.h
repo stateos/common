@@ -417,8 +417,9 @@ struct Flag : public __flg
  *
  * @param   _init      initial value of flag
  *
- * @return  std::unique_pointer / pointer to Flag object
+ * @return  std::unique_ptr / pointer to Flag object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -426,8 +427,10 @@ struct Flag : public __flg
 	Ptr Create( const unsigned _init = 0 )
 	{
 		auto flg = new (std::nothrow) Flag(_init);
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (flg != nullptr)
 			flg->__flg::obj.res = flg;
+#endif
 		return Ptr(flg);
 	}
 

@@ -420,8 +420,9 @@ struct RWLock : public __rwl
 /**
  * @brief   create dynamic object with manageable resources
  *
- * @return  std::unique_pointer / pointer to RWLock object
+ * @return  std::unique_ptr / pointer to RWLock object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -429,8 +430,10 @@ struct RWLock : public __rwl
 	Ptr Create()
 	{
 		auto rwl = new (std::nothrow) RWLock();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (rwl != nullptr)
 			rwl->__rwl::obj.res = rwl;
+#endif
 		return Ptr(rwl);
 	}
 

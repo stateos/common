@@ -551,8 +551,9 @@ struct RawBufferT : public __raw
  * @par     Parameters
  *          - limit: size of a buffer (max number of stored bytes)
  *
- * @return  std::unique_pointer / pointer to RawBufferT<> object
+ * @return  std::unique_ptr / pointer to RawBufferT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -560,8 +561,10 @@ struct RawBufferT : public __raw
 	Ptr Create()
 	{
 		auto raw = new (std::nothrow) RawBufferT<limit_>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (raw != nullptr)
 			raw->__raw::obj.res = raw;
+#endif
 		return Ptr(raw);
 	}
 
@@ -615,8 +618,9 @@ struct RawBufferTT : public RawBufferT<limit_*sizeof(C)>
  *          - limit: size of a buffer (max number of stored objects)
  *          - C: class of an object
  *
- * @return  std::unique_pointer / pointer to RawBufferTT<> object
+ * @return  std::unique_ptr / pointer to RawBufferTT<> object
  *
+ * @note    C++14+: the object is released by the returned std::unique_ptr (destroy() does not release it)
  * @note    use only in thread mode
  */
 
@@ -624,8 +628,10 @@ struct RawBufferTT : public RawBufferT<limit_*sizeof(C)>
 	Ptr Create()
 	{
 		auto raw = new (std::nothrow) RawBufferTT<limit_, C>();
+#if __cplusplus < 201402L // C++14+: the std::unique_ptr releases the object, not destroy()
 		if (raw != nullptr)
 			raw->__raw::obj.res = raw;
+#endif
 		return Ptr(raw);
 	}
 
