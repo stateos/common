@@ -140,7 +140,7 @@ void priv_tmr_skip( tmr_t *tmr )
 	if (tmr->delay != 0 && tmr->delay <= elapsed) // the periodic timer is late by at least one period:
 	{
 		missed = elapsed / tmr->delay;            // skip the missed periods
-		tmr->start   += missed * tmr->delay;
+		tmr->start   += (cnt_t)(missed * tmr->delay);
 		tmr->overrun += missed;
 	}
 }

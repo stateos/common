@@ -118,13 +118,13 @@ public:
 		return static_cast<rep>(ticks(_time.time_since_epoch()));
 	}
 #endif
-	/// delay in ticks
-	static constexpr
-	rep count( const rep _delay ) { return _delay; }
+	/// delay in ticks (an integer of any type, converted to rep)
+	template<typename T> static constexpr
+	rep count( const T _delay ) { return static_cast<rep>(_delay); }
 
-	/// time point in ticks
-	static constexpr
-	rep until( const rep _time )  { return _time; }
+	/// time point in ticks (an integer of any type, converted to rep)
+	template<typename T> static constexpr
+	rep until( const T _time )  { return static_cast<rep>(_time); }
 };
 
 }     //  namespace

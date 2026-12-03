@@ -128,6 +128,7 @@ Features:
 - stdc++: a project with stdc++ compiles C++ with -fuse-cxa-atexit (make: CXA_ATEXIT in DEFS, cmake: compile option of stateos::stdc++); with -fno-use-cxa-atexit, set by the gcc toolchains, the destructors of the thread_local objects were not registered and never called
 - a start of the stopped main task by another task works: no assertion in DEBUG (the main task has no stack size); in ports without MAIN_TOP (x86, STM8 with sdcc) port_sys_init sets the stack of the main task to the stack pointer of sys_init, instead of the static stack of OS_STACK_SIZE bytes for tsk_flip in the main task (win64: the stack limits of the thread did not match it, a C++ exception after tsk_flip in the main task was not caught)
 - C++14+: objects created with Create (except Task) are released only by the returned std::unique_ptr: destroy() released them too, so the unique_ptr released the memory a second time (heap corruption); destroy() of such object resets it (waiting tasks get E_STOPPED, as for a static object) and the unique_ptr releases it with its destructor
+- -Wconversion with OS_TIMER_SIZE 16 and in the tick-less mode of the STM32L1 port: explicit conversions in priv_tmr_skip, in the STM32L1 port (16-bit TIM2) and in Clock::count / Clock::until for an integer of any type (the C++ templates, e.g. thisTask::sleepNext(SEC/2), warned in the kernel headers)
 ---------
 7.1
 - updated os version

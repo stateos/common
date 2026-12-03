@@ -97,7 +97,7 @@ extern "C" {
 __STATIC_INLINE
 uint16_t port_sys_time( void )
 {
-	return TIM2->CNT;
+	return (uint16_t)TIM2->CNT;
 }
 
 #endif
