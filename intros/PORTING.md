@@ -78,7 +78,7 @@ They are defined in `oscore.h`:
 | `stk_t`            | unit of the task stack; its size is the alignment of the stack (e.g. `uint64_t` on Cortex-M)                 |
 | `ctx_t`            | context of the task: the layout of the `jmp_buf` of the C library (`ctx_t` and `jmp_buf` share the memory)   |
 | `_CTX_INIT()`      | static initializer of `ctx_t`                                                                                |
-| `MAIN_TOP`         | optional: top of the stack of the main task (e.g. the symbol of the linker script)                           |
+| `MAIN_TOP`         | optional: top of the stack of the main task (e.g. the symbol of the linker script); without it `port_sys_init` must set `MAIN.stack` (x86, STM8 with sdcc: the stack pointer of `sys_init`); `tsk_flip` in the main task and a new start of the stopped main task run from there |
 
 `ctx_t` must name the fields of `jmp_buf` that hold the stack pointer and the return address:
 `port_ctx_init` sets them, so the first `longjmp` to a new task starts `core_tsk_loop` (or `core_tsk_exec` with `OS_TASK_EXIT`) on the stack of the task.
@@ -95,7 +95,7 @@ The functions are usually `__STATIC_INLINE` in `oscore.h` or `osport.h`, `port_s
 | `port_clr_lock()`            | unmask the interrupts (end of the critical section)                                               |
 | `port_get_sp()`              | current stack pointer (stack checks in `DEBUG` mode)                                              |
 | `port_ctx_init(ctx, sp, pc)` | initialize the context `ctx` of a new task: the stack pointer `sp` (top of the stack) and the function `pc` |
-| `port_sys_init()`            | configure the system timer and the MPU; called once by `sys_init`                                 |
+| `port_sys_init()`            | configure the system timer and the MPU; without `MAIN_TOP` set `MAIN.stack`; called once by `sys_init` |
 | `port_sys_time()`            | tick-less mode: current system time read from the hardware timer                                  |
 | `port_fpu_save(ctx)`         | with FPU (`__FPU_USED`): save the state of the FPU not kept by `setjmp` (e.g. FPSCR) in `ctx`     |
 | `port_fpu_load(ctx)`         | with FPU (`__FPU_USED`): load the state saved by `port_fpu_save`                                  |
@@ -126,13 +126,14 @@ The kernel checks the delays and the timers when a task gives up the processor, 
 ## Steps
 
 1. copy the most similar port and rename the device / compiler directories
-2. `osdefs.h`, `oscore.h`: types, critical section, `port_get_sp`, `ctx_t` matching `jmp_buf` and `port_ctx_init`
+2. `osdefs.h`, `oscore.h`: types, critical section, `port_get_sp`, `ctx_t` matching `jmp_buf`, `port_ctx_init` and `MAIN_TOP` (or `MAIN.stack` in `port_sys_init`)
 3. `osport.h`, `osport.c`: tick mode (`HW_TIMER_SIZE == 0`) first, then the tick-less mode
 4. configuration of the board for the build scripts: `make/<board>/makefile.<cc>`, `cmake/config-<board>-<cc>.cmake`
 
 ## Testing
 
 - examples of the [IntrOS repository](https://github.com/stateos/IntrOS), built for the new board
+- `tsk_flip` in `main` (e.g. the example `tsk_flip.c`) and a new start of the stopped main task: the stack of the main task (`MAIN_TOP` or `MAIN.stack`)
 - tick and tick-less mode (`OS_FREQUENCY`)
 - `OS_TIMER_SIZE` 16 (the system time wraps around quickly), 32 and 64
 - `DEBUG`: checks of the integrity of the task stacks at every context switch

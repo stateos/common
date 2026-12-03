@@ -46,6 +46,7 @@
 
 void port_sys_init( void )
 {
+	MAIN.stack = port_get_sp(); // no MAIN_TOP: the main task runs from here after tsk_flip and after a new start
 }
 
 /* -------------------------------------------------------------------------- */

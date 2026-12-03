@@ -314,7 +314,8 @@ unsigned core_tsk_count( tsk_t **que )
 
 void core_ctx_init( tsk_t *tsk )
 {
-	assert(tsk->size>STK_OVER(0));
+	assert(tsk == &MAIN || tsk->size>STK_OVER(0)); // the stack of the main task grows down from stack, its size is unknown
+	assert(tsk->stack); // the main task of a port without MAIN_TOP: port_sys_init sets its stack
 #ifdef DEBUG
 	// do not fill the stack in use: by the task itself or by a timer callback (it runs on the stack of the last task)
 	uintptr_t sp = (uintptr_t)port_get_sp();
