@@ -155,11 +155,11 @@ cnt_t port_sys_time( void )
 	uint16_t tck;
 
 	cnt = System.cnt;
-	tck = TIM2->CNT;
+	tck = (uint16_t)TIM2->CNT;
 
 	if (TIM2->SR & TIM_SR_UIF)
 	{
-		tck = TIM2->CNT;
+		tck = (uint16_t)TIM2->CNT;
 		cnt += (cnt_t)(1) << (HW_TIMER_SIZE);
 	}
 
