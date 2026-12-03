@@ -97,6 +97,7 @@ Features:
 - C++: the tag of the constructors used by the Start functions of Task and Timer is defined once (Held_t in oskernel.h)
 - tmr_init, tmr_reset and the timer start functions are used only in thread mode, as in StateOS (assertion in DEBUG): a timer restarted from its own callback with IMMEDIATE was stopped; the callback changes its own timer with tmr_delay and tmr_flip
 - tsk_flip in the main task and a start of the stopped main task by another task work: no assertion in DEBUG (the main task has no stack size); in ports without MAIN_TOP (x86, STM8 with sdcc) port_sys_init sets the stack of the main task to the stack pointer of sys_init (it was at address 0)
+- sys_suspend / sys_resume: described that the timers run in suspend mode, so their callback procedures can end it with sys_resume (sys_suspend is used only in thread mode)
 ---------
 5.1
 - updated os version

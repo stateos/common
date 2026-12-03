@@ -58,12 +58,17 @@ void sys_init( void );
 
 /**
  * @brief   enter to system suspend mode (executes only current task)
+ *
+ * @note    timers still run in suspend mode (their callback procedures are executed)
+ * @note    use only in thread mode
  */
 
 void sys_suspend( void );
 
 /**
  * @brief   exit from system suspend mode
+ *
+ * @note    can be used in thread mode and in timer's callback procedure (e.g. to end the suspend mode after a delay)
  */
 
 void sys_resume( void );
