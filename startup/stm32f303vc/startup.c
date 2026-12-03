@@ -30,6 +30,9 @@
 #include <stm32f3xx.h>
 #include <stddef.h>
 
+/* stm32f303xc.h defines USBWakeUp_IRQHandler as USBWakeUp_RMP_IRQHandler (vector 76), but vector 42 has its own handler */
+#undef USBWakeUp_IRQHandler
+
 /*******************************************************************************
  Configuration of stacks
 *******************************************************************************/
@@ -192,7 +195,7 @@ __WEAK __ALIAS("Fault_Handler") void COMP4_6_IRQHandler            (void);
 __WEAK __ALIAS("Fault_Handler") void COMP7_IRQHandler              (void);
 __WEAK __ALIAS("Fault_Handler") void USB_HP_IRQHandler             (void);
 __WEAK __ALIAS("Fault_Handler") void USB_LP_IRQHandler             (void);
-__WEAK __ALIAS("Fault_Handler") void USBWakeUp_IRQHandler          (void);
+__WEAK __ALIAS("Fault_Handler") void USBWakeUp_RMP_IRQHandler      (void);
 __WEAK __ALIAS("Fault_Handler") void FPU_IRQHandler                (void);
 
 /*******************************************************************************
@@ -297,7 +300,7 @@ void (* const __VECTOR_TABLE[])(void) __VECTOR_TABLE_ATTRIBUTE =
 	0,
 	USB_HP_IRQHandler,
 	USB_LP_IRQHandler,
-	USBWakeUp_IRQHandler,
+	USBWakeUp_RMP_IRQHandler,
 	0,
 	0,
 	0,
